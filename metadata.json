@@ -1,0 +1,6 @@
+{
+  "name": "SCORCH.io",
+  "description": "Tactical free-for-all multiplayer survival game in a hand-painted Ink-and-Ember scroll arena.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
