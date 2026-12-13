@@ -229,13 +229,13 @@ export function mountScorchClient(containerEl) {
   window.addEventListener('resize', handleResize);
   handleResize();
 
-  // Initialize pre-baked offscreen sprites & optional user assets, then connect
+  // Connect immediately using pre-baked sprites while painted assets finish loading
   assets.init().then(() => {
     hud.refreshSkinPreview();
-    if (!destroyed) {
-      net.connect();
-    }
   });
+  if (!destroyed) {
+    net.connect();
+  }
 
   // Main 60 FPS Render & Input Loop (strictly decoupled from React)
   const frame = (nowMs) => {

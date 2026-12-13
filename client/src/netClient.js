@@ -52,6 +52,7 @@ export class NetClient {
     this.destroyed = false;
     this.everOpened = false;
     this.wsFailCount = 0;
+    this.pendingJoin = null;
 
     // Offline local SimWorld + BotBrain (when ?offline=1)
     this.offlineWorld = null;
@@ -165,6 +166,11 @@ export class NetClient {
         this.wsFailCount = 0;
         this.callbacks.onConnectionChange?.(true);
         this._startPingLoop();
+        if (this.pendingJoin) {
+          const { name, skinId } = this.pendingJoin;
+          this.pendingJoin = null;
+          this.sendJoin(name, skinId);
+        }
       });
 
       ws.addEventListener('message', (ev) => {
@@ -282,7 +288,11 @@ export class NetClient {
 
   sendJoin(name, skinId) {
     if (this.offlineMode) {
-      if (!this.offlineWorld) return;
+      if (!this.offlineWorld) {
+        this.pendingJoin = { name, skinId };
+        return;
+      }
+      this.pendingJoin = null;
       if (this.playerId) this.offlineWorld.removePlayer(this.playerId);
       const p = this.offlineWorld.spawnPlayer({
         name: name || 'Wanderer',
@@ -298,6 +308,11 @@ export class NetClient {
       });
       return;
     }
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      this.pendingJoin = { name, skinId };
+      return;
+    }
+    this.pendingJoin = null;
     this._sendRaw({ t: MSG_TYPE.JOIN, name, skinId });
   }
 
@@ -445,6 +460,12 @@ export class NetClient {
     this.connected = true;
     this.callbacks.onConnectionChange?.(true);
     this._ensureOfflineBots();
+    if (this.pendingJoin) {
+      const { name, skinId } = this.pendingJoin;
+      this.pendingJoin = null;
+      this.sendJoin(name, skinId);
+    }
+    this._emitOfflineSnapshot();
 
     let tickCount = 0;
     this.offlineTimer = setInterval(() => {
