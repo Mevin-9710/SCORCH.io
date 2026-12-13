@@ -93,6 +93,8 @@ export class InputController {
         this.callbacks.onToggleThumbnailPreview?.();
       } else if (e.code === 'KeyM' && !e.repeat) {
         this.callbacks.onToggleMute?.();
+      } else if (e.code === 'KeyF' && !e.repeat) {
+        this.callbacks.onToggleFullscreen?.();
       } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         if (this.callbacks.isPlaying?.()) {
           this.targetAngle -= 0.45;

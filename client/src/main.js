@@ -89,6 +89,9 @@ export function mountScorchClient(containerEl) {
       audio.setMuted(!audio.isMuted());
       hud.setMuted(audio.isMuted());
     },
+    onToggleFullscreen: () => {
+      hud.toggleFullscreen();
+    },
     onMobileBoost: (active) => {
       audio.unlock();
       input?.setTouchBoostButton(active);
@@ -118,6 +121,9 @@ export function mountScorchClient(containerEl) {
       audio.unlock();
       audio.setMuted(!audio.isMuted());
       hud.setMuted(audio.isMuted());
+    },
+    onToggleFullscreen: () => {
+      hud.toggleFullscreen();
     },
   });
   input.attach();

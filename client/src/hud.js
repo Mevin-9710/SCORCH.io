@@ -91,8 +91,9 @@ export class ScorchHUD {
     }
 
     root.innerHTML = `
-      <!-- Top-Right Lobby Mute Button (only shown in title/gameover) -->
-      <div data-lobby-audio="true" class="fixed top-4 right-4 z-30 pointer-events-auto">
+      <!-- Top-Right Lobby Controls (only shown in title/gameover) -->
+      <div data-lobby-audio="true" class="fixed top-4 right-4 z-30 flex items-center gap-2 pointer-events-auto">
+        <button type="button" data-fullscreen-btn="lobby" aria-label="Toggle fullscreen" aria-pressed="false" title="Fullscreen [F]" class="sc-mini-round sc-fs-btn" style="width:42px;height:42px"></button>
         <button type="button" data-mute-btn="lobby" aria-label="Toggle audio" class="sc-mini-round" style="width:42px;height:42px"></button>
       </div>
 
@@ -142,7 +143,10 @@ export class ScorchHUD {
         <aside class="sc-leaderboard" aria-label="Leaderboard">
           <div class="sc-lb-head">
             <span class="sc-lb-title">LEADERBOARD</span>
-            <button type="button" data-mute-btn="hud" tabIndex="-1" aria-label="Toggle audio" class="sc-mini-round"></button>
+            <div class="sc-lb-actions">
+              <button type="button" data-fullscreen-btn="hud" tabIndex="-1" aria-label="Toggle fullscreen" aria-pressed="false" title="Fullscreen [F]" class="sc-mini-round sc-fs-btn"></button>
+              <button type="button" data-mute-btn="hud" tabIndex="-1" aria-label="Toggle audio" class="sc-mini-round"></button>
+            </div>
           </div>
           <ol data-leaderboard-list="true" class="sc-lb-list"></ol>
         </aside>
@@ -241,6 +245,7 @@ export class ScorchHUD {
       playingScreen: root.querySelector('[data-screen="playing"]'),
       gameoverScreen: root.querySelector('[data-screen="gameover"]'),
       muteBtns: root.querySelectorAll('[data-mute-btn]'),
+      fullscreenBtns: root.querySelectorAll('[data-fullscreen-btn]'),
       skinPrev: root.querySelector('[data-skin-prev]'),
       skinNext: root.querySelector('[data-skin-next]'),
       skinPreview: root.querySelector('[data-skin-preview]'),
@@ -273,6 +278,52 @@ export class ScorchHUD {
     this._bindEvents();
     this._renderSkinCarousel();
     this.updateTouchVisibility();
+    this._syncFullscreenState();
+  }
+
+  isFullscreenSupported() {
+    const el = document.documentElement;
+    return Boolean(
+      document.fullscreenEnabled ||
+        document.webkitFullscreenEnabled ||
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen
+    );
+  }
+
+  isFullscreen() {
+    return Boolean(
+      document.fullscreenElement || document.webkitFullscreenElement
+    );
+  }
+
+  async toggleFullscreen() {
+    if (!this.isFullscreenSupported()) return;
+    try {
+      if (this.isFullscreen()) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen rejection (e.g., restricted iframe or missing gesture)
+    } finally {
+      this._syncFullscreenState();
+    }
+  }
+
+  _syncFullscreenState() {
+    const supported = this.isFullscreenSupported();
+    const active = this.isFullscreen();
+    this.els.fullscreenBtns?.forEach((btn) => {
+      btn.classList.toggle('hidden', !supported);
+      btn.classList.toggle('is-fullscreen', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.title = active ? 'Exit Fullscreen [F]' : 'Fullscreen [F]';
+    });
   }
 
   _bindEvents() {
@@ -283,6 +334,20 @@ export class ScorchHUD {
         this.callbacks.onToggleMute?.();
       });
     });
+
+    this.els.fullscreenBtns.forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        btn.blur();
+        this.callbacks.onToggleFullscreen?.();
+      });
+    });
+
+    this._onFullscreenChange = () => this._syncFullscreenState();
+    document.addEventListener('fullscreenchange', this._onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', this._onFullscreenChange);
 
     this.els.skinPrev.addEventListener('click', () => {
       this.selectedSkinIndex = (this.selectedSkinIndex - 1 + SKINS.length) % SKINS.length;
@@ -606,6 +671,10 @@ export class ScorchHUD {
   }
 
   destroy() {
+    if (this._onFullscreenChange) {
+      document.removeEventListener('fullscreenchange', this._onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', this._onFullscreenChange);
+    }
     if (this.root && this.root.parentNode) {
       this.root.parentNode.removeChild(this.root);
     }

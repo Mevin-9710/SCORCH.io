@@ -1,4 +1,8 @@
-Assets/
+/Assets
+!/client/src/assets
+!/client/src/assets/**
+!/client/public/assets
+!/client/public/assets/**
 node_modules/
 dist/
 .git/
