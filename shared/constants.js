@@ -15,10 +15,10 @@ export const INITIAL_TUNING = Object.freeze({
   SNAPSHOT_RATE: 20,
 
   // Arena scroll dimensions (outer scroll border = instant elimination)
-  ARENA_WIDTH: 4200,
-  ARENA_HEIGHT: 3200,
-  SPAWN_BORDER_INSET: 360,
-  MIN_SAFE_CLEARANCE: 280,
+  ARENA_WIDTH: 6400,
+  ARENA_HEIGHT: 4800,
+  SPAWN_BORDER_INSET: 520,
+  MIN_SAFE_CLEARANCE: 340,
 
   // Core 1:1 tail geometry & movement (head hitbox & turn rate remain constant)
   START_LENGTH: 3,
@@ -29,9 +29,9 @@ export const INITIAL_TUNING = Object.freeze({
   SEGMENT_SPACING: 27,
   NECK_OFFSET: 41,
 
-  BASE_SPEED: 235,
-  BOOST_SPEED: 385,
-  TURN_RATE: 5.4, // rad/sec (constant regardless of tail length)
+  BASE_SPEED: 190,
+  BOOST_SPEED: 310,
+  TURN_RATE: 4.8, // rad/sec (constant regardless of tail length)
   BOOST_BURN_SEC: 0.95, // seconds of continuous boost per 1 burned tail ember
   BITE_COOLDOWN_SEC: 0.4,
   BOUNCE_COOLDOWN_SEC: 0.32,
@@ -40,9 +40,9 @@ export const INITIAL_TUNING = Object.freeze({
   KNOCKBACK_DAMPING: 7.5,
 
   // Population & loot budget
-  TARGET_POPULATION: 16,
-  AMBIENT_FUEL_TARGET: 175,
-  AMBIENT_SPAWN_PER_SEC: 14,
+  TARGET_POPULATION: 20,
+  AMBIENT_FUEL_TARGET: 210,
+  AMBIENT_SPAWN_PER_SEC: 16,
   FRESH_LOOT_PROTECT_SEC: 3.5,
   STALE_LOOT_SEC: 16.0,
 

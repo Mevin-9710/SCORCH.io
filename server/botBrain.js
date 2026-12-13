@@ -299,9 +299,9 @@ export class BotBrain {
       if (bestTarget) {
         const angle = Math.atan2(bestTarget.seg.y - bot.y, bestTarget.seg.x - bot.x);
         const shouldBoost =
-          bestTarget.dist < 240 &&
-          bestTarget.dist > 60 &&
-          bot.tailLength >= 3;
+          bestTarget.dist < 210 &&
+          bestTarget.dist > 65 &&
+          bot.tailLength >= 4;
         return { targetAngle: angle, boost: shouldBoost };
       }
     }
@@ -311,7 +311,7 @@ export class BotBrain {
     if (pick) {
       return {
         targetAngle: Math.atan2(pick.pk.y - bot.y, pick.pk.x - bot.x),
-        boost: pick.pk.kind === 'loot' && pick.dist < 220 && bot.tailLength >= 4,
+        boost: pick.pk.kind === 'loot' && pick.dist < 200 && bot.tailLength >= 5,
       };
     }
     return this._wander(mem);
@@ -342,12 +342,12 @@ export class BotBrain {
       if (prey) {
         // Lead intercept slightly ahead of prey head
         const lead = Math.min(0.45, prey.dist / 520);
-        const tx = prey.e.x + Math.cos(prey.e.angle) * 190 * lead;
-        const ty = prey.e.y + Math.sin(prey.e.angle) * 190 * lead;
+        const tx = prey.e.x + Math.cos(prey.e.angle) * 155 * lead;
+        const ty = prey.e.y + Math.sin(prey.e.angle) * 155 * lead;
         const angle = Math.atan2(ty - bot.y, tx - bot.x);
         const boost =
-          prey.dist < 310 &&
-          (prey.e.tailLength === 0 ? bot.tailLength >= 2 : bot.tailLength >= prey.e.tailLength + 2);
+          prey.dist < 260 &&
+          (prey.e.tailLength === 0 ? bot.tailLength >= 3 : bot.tailLength >= prey.e.tailLength + 3);
         return { targetAngle: angle, boost };
       }
     }
@@ -384,7 +384,7 @@ export class BotBrain {
 
     if (bestLoot) {
       const angle = Math.atan2(bestLoot.y - bot.y, bestLoot.x - bot.x);
-      const boost = bestLootDist > 75 && bestLootDist < 420 && bot.tailLength >= 3;
+      const boost = bestLootDist > 85 && bestLootDist < 340 && bot.tailLength >= 4;
       return { targetAngle: angle, boost };
     }
 
