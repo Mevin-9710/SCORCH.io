@@ -1,5 +1,6 @@
 // SCORCH.io Client Entry Point & Lifecycle Orchestrator
 
+import './hud-art.css';
 import { AssetStore } from './assets/assetManifest.js';
 import { ScorchAudio } from './audio.js';
 import { AdAdapter } from './adAdapter.js';

@@ -11,17 +11,28 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'emit-scorch-asset-index',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
+          const distAssetsDir = path.join(distDir, 'assets');
+          if (fs.existsSync(distAssetsDir)) {
+            const files = fs
+              .readdirSync(distAssetsDir)
+              .filter((f) => /\.(png|webp|jpg|jpeg|svg)$/i.test(f))
+              .sort();
+            fs.writeFileSync(
+              path.join(distAssetsDir, 'index.json'),
+              JSON.stringify({files})
+            );
+          }
           const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
+          const distSrcAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distSrcAssets, {recursive: true, force: true});
           }
         },
       },

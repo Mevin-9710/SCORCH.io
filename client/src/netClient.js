@@ -45,10 +45,13 @@ export class NetClient {
     this.lastSentBoost = false;
     this.lastSentAngle = 0;
 
-    // Timers
+    // Timers & fallback tracking
     this.pingTimer = null;
     this.reconnectTimer = null;
+    this.handshakeTimer = null;
     this.destroyed = false;
+    this.everOpened = false;
+    this.wsFailCount = 0;
 
     // Offline local SimWorld + BotBrain (when ?offline=1)
     this.offlineWorld = null;
@@ -65,6 +68,15 @@ export class NetClient {
     return params.get('offline') === '1';
   }
 
+  _hasExplicitWsUrl() {
+    if (typeof window !== 'undefined' && window.SCORCH_WS_URL) return true;
+    const envUrl =
+      typeof import.meta !== 'undefined' && import.meta.env
+        ? import.meta.env.VITE_WS_URL
+        : '';
+    return Boolean(envUrl);
+  }
+
   _resolveWsUrl() {
     if (typeof window !== 'undefined' && window.SCORCH_WS_URL) {
       return window.SCORCH_WS_URL;
@@ -76,6 +88,32 @@ export class NetClient {
     if (envUrl) return envUrl;
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${window.location.host}/ws`;
+  }
+
+  _fallbackToOfflineSimulation() {
+    if (this.destroyed || this.offlineMode) return;
+    if (this.pingTimer) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.handshakeTimer) {
+      clearTimeout(this.handshakeTimer);
+      this.handshakeTimer = null;
+    }
+    if (this.ws) {
+      try {
+        this.ws.close();
+      } catch {
+        // ignore
+      }
+      this.ws = null;
+    }
+    this.offlineMode = true;
+    this._startOfflineSimulation();
   }
 
   connect() {
@@ -90,6 +128,7 @@ export class NetClient {
     this.destroyed = true;
     if (this.pingTimer) clearInterval(this.pingTimer);
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.handshakeTimer) clearTimeout(this.handshakeTimer);
     if (this.offlineTimer) clearInterval(this.offlineTimer);
     if (this.ws) {
       try {
@@ -107,9 +146,23 @@ export class NetClient {
     try {
       const ws = new WebSocket(url);
       this.ws = ws;
+      if (!this.everOpened && !this._hasExplicitWsUrl()) {
+        if (this.handshakeTimer) clearTimeout(this.handshakeTimer);
+        this.handshakeTimer = setTimeout(() => {
+          if (!this.everOpened && !this.destroyed && !this.offlineMode) {
+            this._fallbackToOfflineSimulation();
+          }
+        }, 2500);
+      }
 
       ws.addEventListener('open', () => {
+        if (this.handshakeTimer) {
+          clearTimeout(this.handshakeTimer);
+          this.handshakeTimer = null;
+        }
         this.connected = true;
+        this.everOpened = true;
+        this.wsFailCount = 0;
         this.callbacks.onConnectionChange?.(true);
         this._startPingLoop();
       });
@@ -124,15 +177,32 @@ export class NetClient {
       });
 
       ws.addEventListener('close', () => {
+        if (this.handshakeTimer) {
+          clearTimeout(this.handshakeTimer);
+          this.handshakeTimer = null;
+        }
         this.connected = false;
         this.callbacks.onConnectionChange?.(false);
         if (this.pingTimer) {
           clearInterval(this.pingTimer);
           this.pingTimer = null;
         }
-        if (!this.destroyed) {
-          this.reconnectTimer = setTimeout(() => this._openSocket(), 1500);
+        if (this.destroyed || this.offlineMode) return;
+
+        // If no WebSocket backend exists (e.g., static Vercel deployment without VITE_WS_URL),
+        // seamlessly fall back to the local SimWorld + BotBrain arena instead of looping forever.
+        if (!this.everOpened) {
+          this.wsFailCount += 1;
+          const maxQuickRetries = this._hasExplicitWsUrl() ? 3 : 1;
+          if (this.wsFailCount >= maxQuickRetries) {
+            this._fallbackToOfflineSimulation();
+            return;
+          }
+          this.reconnectTimer = setTimeout(() => this._openSocket(), 300);
+          return;
         }
+
+        this.reconnectTimer = setTimeout(() => this._openSocket(), 1500);
       });
 
       ws.addEventListener('error', () => {

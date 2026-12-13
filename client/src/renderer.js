@@ -9,6 +9,7 @@ import {
 } from '../../shared/constants.js';
 
 const PARTICLE_POOL_SIZE = 512;
+const FX_POOL_SIZE = 40;
 const SLASH_POOL_SIZE = 32;
 const SCORCH_POOL_SIZE = 48;
 
@@ -84,6 +85,28 @@ export class ScorchRenderer {
       };
     }
     this.scorchCursor = 0;
+
+    // Pooled painted impact / smoke / shatter sprites
+    this.fxSprites = new Array(FX_POOL_SIZE);
+    for (let i = 0; i < FX_POOL_SIZE; i++) {
+      this.fxSprites[i] = {
+        active: false,
+        img: null,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        life: 0,
+        maxLife: 1,
+        size: 64,
+        rot: 0,
+        spin: 0,
+        alpha: 1,
+        additive: false,
+      };
+    }
+    this.fxCursor = 0;
+    this.phaseCache = new Map();
 
     // Thumbnail Validation Mode ('P' toggle)
     this.thumbnailPaused = false;
@@ -170,6 +193,38 @@ export class ScorchRenderer {
     sc.maxLife = 6.5;
   }
 
+  spawnFx(key, x, y, { life = 0.4, size = 90, vx = 0, vy = 0, rot = 0, spin = 0, alpha = 1, additive = false } = {}) {
+    const img = this.assets.fx && this.assets.fx[key];
+    if (!img) return;
+    const f = this.fxSprites[this.fxCursor];
+    this.fxCursor = (this.fxCursor + 1) % FX_POOL_SIZE;
+    f.active = true;
+    f.img = img;
+    f.x = x;
+    f.y = y;
+    f.vx = vx;
+    f.vy = vy;
+    f.life = life;
+    f.maxLife = life;
+    f.size = size;
+    f.rot = rot;
+    f.spin = spin;
+    f.alpha = alpha;
+    f.additive = additive;
+  }
+
+  _idPhase(id) {
+    let p = this.phaseCache.get(id);
+    if (p === undefined) {
+      let h = 0;
+      const str = String(id || '');
+      for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+      p = ((h >>> 0) % 1000) / 1000;
+      this.phaseCache.set(id, p);
+    }
+    return p;
+  }
+
   handleWorldEvent(ev, localPlayerId) {
     const involvesMe =
       localPlayerId &&
@@ -187,8 +242,27 @@ export class ScorchRenderer {
         // Vaporized 1-ember puff from attacker's tail tip
         this.spawnBurst(ev.vaporizeX, ev.vaporizeY, 8, atkSkin.glow, 40, 120, 4);
         // Sever slash burst at victim cut site
-        this.spawnBurst(ev.x, ev.y, 14, vicSkin.core, 85, 240, 5);
+        this.spawnBurst(ev.x, ev.y, 9, vicSkin.core, 85, 240, 5);
         this.spawnScorch(ev.x, ev.y, 22 + Math.min(26, (ev.severedCount || 1) * 2.5));
+        // Painted strike: cracked impact + hot flash
+        this.spawnFx('impact', ev.x, ev.y, {
+          life: 0.34,
+          size: 118 + Math.min(30, (ev.severedCount || 1) * 3),
+          rot: (Math.random() - 0.5) * 0.7,
+        });
+        this.spawnFx('flash', ev.x, ev.y, {
+          life: 0.2,
+          size: 96,
+          additive: true,
+          alpha: 0.9,
+        });
+        this.spawnFx('sparks', ev.x, ev.y, {
+          life: 0.42,
+          size: 132,
+          rot: Math.random() * Math.PI,
+          additive: true,
+          alpha: 0.85,
+        });
         if (involvesMe) this.addTrauma(0.36);
         break;
       }
@@ -196,6 +270,12 @@ export class ScorchRenderer {
         const skin = SKIN_MAP[ev.skinId] || SKIN_MAP.vermilion;
         this.spawnBurst(ev.x, ev.y, 5, skin.glow, 40, 110, 3.8);
         this.spawnScorch(ev.x, ev.y, 15);
+        this.spawnFx('sparkles', ev.x, ev.y, {
+          life: 0.55,
+          size: 74,
+          additive: true,
+          alpha: 0.8,
+        });
         break;
       }
       case 'bite_denied': {
@@ -212,24 +292,44 @@ export class ScorchRenderer {
       case 'head_clash': {
         if (ev.kind === 'bounce') {
           this.spawnBurst(ev.x, ev.y, 12, '#FFF0CC', 90, 220, 4.5);
+          this.spawnFx('flash', ev.x, ev.y, { life: 0.24, size: 100, additive: true });
           if (involvesMe) this.addTrauma(0.32);
         } else {
           const skin = SKIN_MAP[ev.loserSkin] || SKIN_MAP.vermilion;
-          this.spawnBurst(ev.x, ev.y, 24, skin.glow, 95, 290, 5.5);
+          this.spawnBurst(ev.x, ev.y, 18, skin.glow, 95, 290, 5.5);
           this.spawnScorch(ev.x, ev.y, 38);
+          this.spawnFx('ring', ev.x, ev.y, { life: 0.5, size: 210, additive: true, alpha: 0.9 });
+          this.spawnFx('shatter', ev.x, ev.y, { life: 0.6, size: 96, rot: Math.random() * 0.8 });
+          this.spawnFx('smoke', ev.x, ev.y, {
+            life: 1.1,
+            size: 130,
+            vy: -12,
+            alpha: 0.55,
+          });
           if (involvesMe) this.addTrauma(0.55);
         }
         break;
       }
       case 'player_death': {
         const skin = SKIN_MAP[ev.skinId] || SKIN_MAP.vermilion;
-        this.spawnBurst(ev.x, ev.y, 22, skin.primary, 80, 270, 5.5);
+        this.spawnBurst(ev.x, ev.y, 18, skin.primary, 80, 270, 5.5);
         this.spawnScorch(ev.x, ev.y, 36);
+        this.spawnFx('shatter', ev.x, ev.y, { life: 0.7, size: 108, rot: Math.random() * 0.9 });
+        this.spawnFx('ring', ev.x, ev.y, { life: 0.55, size: 240, additive: true, alpha: 0.85 });
+        this.spawnFx('smoke', ev.x, ev.y, { life: 1.3, size: 150, vy: -14, alpha: 0.55 });
+        this.spawnFx('smokeSoft', ev.x, ev.y, {
+          life: 1.7,
+          size: 190,
+          vy: -18,
+          vx: 8,
+          alpha: 0.4,
+        });
         if (involvesMe) this.addTrauma(0.6);
         break;
       }
       case 'pickup_collect': {
         this.spawnBurst(ev.x, ev.y, 4, '#F5C453', 30, 85, 3);
+        this.spawnFx('star', ev.x, ev.y, { life: 0.3, size: 34, additive: true, alpha: 0.9 });
         break;
       }
     }
@@ -269,6 +369,19 @@ export class ScorchRenderer {
       if (!sc.active) continue;
       sc.life -= dt;
       if (sc.life <= 0) sc.active = false;
+    }
+
+    for (let i = 0; i < FX_POOL_SIZE; i++) {
+      const f = this.fxSprites[i];
+      if (!f.active) continue;
+      f.life -= dt;
+      if (f.life <= 0) {
+        f.active = false;
+        continue;
+      }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.rot += f.spin * dt;
     }
   }
 
@@ -362,9 +475,10 @@ export class ScorchRenderer {
       }
     }
 
-    // 5. Bite-Slash Crescent Arcs & Pooled Particles
+    // 5. Bite-Slash Crescent Arcs, Pooled Particles & Painted FX
     this._drawSlashes(ctx);
     this._drawParticles(ctx);
+    this._drawFxSprites(ctx, vis);
 
     ctx.restore();
 
@@ -456,7 +570,13 @@ export class ScorchRenderer {
         // Priority 4: Ambient Fuel Stone (1 composite drawImage = tiny aura + shadow + faceted stone)
         const sprite = fuelComps[pk.v % fuelComps.length];
         const drawR = fuelR * 2.35;
-        ctx.drawImage(sprite, pk.x - drawR, pk.y - drawR, drawR * 2, drawR * 2);
+        const bob = Math.sin(nowSec * 2.1 + pk.x * 0.017 + pk.y * 0.011) * 1.4;
+        const tilt = Math.sin(nowSec * 1.3 + pk.x * 0.01) * 0.1;
+        ctx.save();
+        ctx.translate(pk.x, pk.y + bob);
+        ctx.rotate(tilt);
+        ctx.drawImage(sprite, -drawR, -drawR, drawR * 2, drawR * 2);
+        ctx.restore();
       } else {
         // Priority 3: Severed Tail Loot (1 composite drawImage = crisp glow + shadow + separable orb)
         const skinId = pk.sk || 'vermilion';
@@ -465,7 +585,8 @@ export class ScorchRenderer {
         const r = lootR * popScale;
         const comp = lootComps[skinId] || lootComps.vermilion;
         const drawR = r * 2.28;
-        ctx.drawImage(comp, pk.x - drawR, pk.y - drawR, drawR * 2, drawR * 2);
+        const bob = Math.sin(nowSec * 2.6 + pk.x * 0.02) * 1.8;
+        ctx.drawImage(comp, pk.x - drawR, pk.y + bob - drawR, drawR * 2, drawR * 2);
       }
     }
   }
@@ -560,11 +681,28 @@ export class ScorchRenderer {
 
     // Boost flame slipstream behind head when Flare Boost active
     if (p.bs) {
+      const comet = this.assets.fx && this.assets.fx.comet;
+      if (comet) {
+        const maxSide = Math.max(comet.width, comet.height) || 1;
+        const scale = (headR * (2.65 + Math.sin(nowSec * 30) * 0.14)) / maxSide;
+        const cw = comet.width * scale;
+        const ch = comet.height * scale;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        // comet.webp points from bottom-left head toward top-right (-45 deg),
+        // so +1.25*PI aligns its trail straight behind (-X) along the body.
+        ctx.rotate(p.a + Math.PI * 1.25);
+        ctx.translate(cw * 0.12, -ch * 0.12);
+        ctx.globalAlpha = 0.72;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(comet, -cw * 0.5, -ch * 0.5, cw, ch);
+        ctx.restore();
+      }
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.a);
       ctx.fillStyle = skin.core;
-      ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = 0.66;
       ctx.beginPath();
       ctx.moveTo(-headR * 0.7, -headR * 0.55);
       ctx.lineTo(-headR * (1.75 + Math.sin(nowSec * 36) * 0.25), 0);
@@ -574,21 +712,39 @@ export class ScorchRenderer {
       ctx.restore();
     }
 
-    // Head sprite rotated to heading
-    const headSprite = this.assets.heads[p.sk] || this.assets.heads.vermilion;
+    // Head sprite rotated to heading (painted 3-frame flame animation)
     const headDrawR = headR * 1.56;
+    const frames = (this.assets.headFrames && this.assets.headFrames[p.sk]) || [];
+    const hasFrames = frames.some(Boolean);
+    const headSprite = hasFrames
+      ? this._pickHeadSprite(p, frames, nowSec)
+      : this.assets.heads[p.sk] || this.assets.heads.vermilion;
+
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.a);
-    ctx.drawImage(headSprite, -headDrawR, -headDrawR, headDrawR * 2, headDrawR * 2);
+    if (hasFrames && headSprite) {
+      // Frame canvases share a fixed body anchor (234/352, 0.5) so the flame
+      // tail stretches and flicks without ever moving the face.
+      const artScale = headDrawR / 81;
+      const dw = headSprite.width * artScale;
+      const dh = headSprite.height * artScale;
+      ctx.drawImage(headSprite, -0.6648 * dw, -0.5 * dh, dw, dh);
+    } else if (headSprite) {
+      ctx.drawImage(headSprite, -headDrawR, -headDrawR, headDrawR * 2, headDrawR * 2);
+    }
     ctx.restore();
 
-    // 0-Orb State (Exposed Core): Cracked dark-ink shell overlay + sharp red/white pulse
+    // 0-Orb State (Exposed Core): painted cracked face + sharp red/white pulse
     if (p.l === 0) {
-      const cracked = this.assets.crackedOverlay;
-      if (cracked) {
-        const cr = headR * 1.48;
-        ctx.drawImage(cracked, p.x - cr, p.y - cr, cr * 2, cr * 2);
+      if (!(hasFrames && this.assets.headExposed && this.assets.headExposed[p.sk])) {
+        const cracked = this.assets.crackedOverlay;
+        if (cracked) {
+          const maxSide = Math.max(cracked.width, cracked.height) || 1;
+          const cw = (cracked.width / maxSide) * headR * 2.96;
+          const ch = (cracked.height / maxSide) * headR * 2.96;
+          ctx.drawImage(cracked, p.x - cw * 0.5, p.y - ch * 0.5, cw, ch);
+        }
       }
       const pulse = 0.5 + 0.5 * Math.sin(nowSec * 16);
       ctx.strokeStyle = pulse > 0.5 ? '#FF3B30' : '#FFF8F0';
@@ -598,38 +754,38 @@ export class ScorchRenderer {
       ctx.stroke();
     }
 
-    // Spawn Shield (3.5s): Non-offensive golden ring
+    // Spawn Shield (3.5s): painted spiked gold ring + warm halo
     if (isShielded) {
       const shGlow = this.assets.glows.shieldGold;
       if (shGlow) {
         const sr = headR * 2.4;
         ctx.drawImage(shGlow, p.x - sr, p.y - sr, sr * 2, sr * 2);
       }
-      ctx.save();
-      ctx.globalAlpha = 0.92;
-      ctx.translate(p.x, p.y);
-      ctx.rotate(nowSec * 1.8);
-      ctx.strokeStyle = '#E8B331';
-      ctx.lineWidth = Math.max(3, 2.8 * invScale);
-      ctx.beginPath();
-      ctx.arc(0, 0, headR + 12, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Calligraphic shield dash arcs
-      ctx.strokeStyle = '#FFF5CC';
-      ctx.lineWidth = Math.max(2, 1.8 * invScale);
-      for (let k = 0; k < 4; k++) {
-        const start = (k * Math.PI) / 2 + 0.25;
+      if (this.assets.shieldRing) {
+        const sr = headR * 1.78;
+        ctx.save();
+        ctx.globalAlpha = 0.95;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(nowSec * 1.1);
+        ctx.drawImage(this.assets.shieldRing, -sr, -sr, sr * 2, sr * 2);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(nowSec * 1.8);
+        ctx.strokeStyle = '#E8B331';
+        ctx.lineWidth = Math.max(3, 2.8 * invScale);
         ctx.beginPath();
-        ctx.arc(0, 0, headR + 16, start, start + 0.65);
+        ctx.arc(0, 0, headR + 12, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
     }
 
     // #1 Leader Crown floating cleanly above the leader's head
     if (p.ld && this.assets.crownIcon) {
-      const cw = 30;
+      const cw = 34;
       const bob = Math.sin(nowSec * 4.5) * 2.5;
       const crownOffsetY = !isLocal && localLen !== null ? -headR - 54 : -headR - 30;
       ctx.drawImage(
@@ -706,6 +862,42 @@ export class ScorchRenderer {
     ctx.fillStyle = 'rgba(30, 24, 19, 0.78)';
     ctx.fillText(enemy.n || '', enemy.x, enemy.y + headR + 15 * scale);
     ctx.restore();
+  }
+
+  _pickHeadSprite(p, frames, nowSec) {
+    const exposed = p.l === 0 ? this.assets.headExposed[p.sk] : null;
+    if (exposed) return exposed;
+    const boost = p.bs ? this.assets.headBoost[p.sk] : null;
+    if (boost) return boost;
+    const usable = frames.filter(Boolean);
+    if (usable.length === 0) return this.assets.heads[p.sk] || null;
+    const idleCount = Math.min(2, usable.length);
+    const phase = this._idPhase(p.id) * idleCount;
+    return usable[Math.floor(nowSec * 5.5 + phase) % idleCount];
+  }
+
+  _drawFxSprites(ctx, vis) {
+    for (let i = 0; i < FX_POOL_SIZE; i++) {
+      const f = this.fxSprites[i];
+      if (!f.active || !f.img) continue;
+      if (f.x < vis.minX - 140 || f.x > vis.maxX + 140 || f.y < vis.minY - 140 || f.y > vis.maxY + 140) {
+        continue;
+      }
+      const t = f.life / f.maxLife;
+      const alpha = f.alpha * Math.min(1, t * 1.6);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (f.additive) ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(f.x, f.y);
+      if (f.rot) ctx.rotate(f.rot);
+      const maxSide = Math.max(f.img.width, f.img.height) || 1;
+      const dw = (f.img.width / maxSide) * f.size;
+      const dh = (f.img.height / maxSide) * f.size;
+      ctx.drawImage(f.img, -dw * 0.5, -dh * 0.5, dw, dh);
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
   }
 
   _drawSlashes(ctx) {

@@ -8,9 +8,6 @@ const STORAGE_UNLOCKED_KEY = 'scorch_unlocked_skins_v1';
 const STORAGE_SKIN_KEY = 'scorch_selected_skin_v1';
 const STORAGE_NAME_KEY = 'scorch_callsign_v1';
 
-const MUTE_ICON_ON = `<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
-const MUTE_ICON_OFF = `<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
-
 export class ScorchHUD {
   constructor(parentEl, assets, callbacks = {}) {
     this.parentEl = parentEl;
@@ -94,142 +91,116 @@ export class ScorchHUD {
     }
 
     root.innerHTML = `
-      <!-- Top-Right Lobby Mute Button (only shown in title/gameover; in-game mute sits inside leaderboard header) -->
+      <!-- Top-Right Lobby Mute Button (only shown in title/gameover) -->
       <div data-lobby-audio="true" class="fixed top-4 right-4 z-30 pointer-events-auto">
-        <button type="button" data-mute-btn="lobby" aria-label="Toggle audio" class="flex h-11 w-11 items-center justify-center rounded-md border border-[#5B4F44] bg-[#1C1714]/90 text-[#F2E9DC] shadow-md hover:bg-[#2B231E] transition-colors cursor-pointer">
-          ${this.muted ? MUTE_ICON_OFF : MUTE_ICON_ON}
-        </button>
+        <button type="button" data-mute-btn="lobby" aria-label="Toggle audio" class="sc-mini-round" style="width:42px;height:42px"></button>
       </div>
 
       <!-- START / LOBBY OVERLAY -->
-      <section data-screen="title" class="fixed inset-0 z-25 flex flex-col items-center justify-center px-4 pb-10 pt-20 pointer-events-none">
-        <div class="w-full max-w-[390px] rounded-lg border border-[#4E4339] bg-[#191512]/90 px-6 py-6 text-center shadow-2xl pointer-events-auto">
-          <!-- Custom Brushed-Ink Inline SVG Title Emblem -->
-          <div class="mb-4 flex justify-center">
-            <svg viewBox="0 0 320 76" class="h-16 w-auto" role="img" aria-label="SCORCH.io">
-              <defs>
-                <filter id="inkEdge" x="-5%" y="-5%" width="110%" height="110%">
-                  <feDropShadow dx="0" dy="2" stdDeviation="0" flood-color="#0C0907" flood-opacity="0.9"/>
-                </filter>
-              </defs>
-              <!-- Vermilion wax seal accent behind .io -->
-              <rect x="234" y="16" width="54" height="34" rx="4" fill="#C8372D" stroke="#0F0C0A" stroke-width="2.5"/>
-              <text x="128" y="48" text-anchor="middle" font-family="'Cinzel', serif" font-weight="800" font-size="40" letter-spacing="3" fill="#F5EFE6" stroke="#110D0B" stroke-width="3.5" paint-order="stroke fill" filter="url(#inkEdge)">SCORCH</text>
-              <text x="261" y="40" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="20" fill="#FFF4DC">.io</text>
-              <!-- Calligraphic brush underline -->
-              <path d="M 32 62 Q 160 55 288 62" fill="none" stroke="#D9822B" stroke-width="2.6" stroke-linecap="round"/>
-            </svg>
+      <section data-screen="title" class="sc-title-screen fixed inset-0 z-25 flex flex-col items-center justify-center pointer-events-none">
+        <div class="sc-title-veil"></div>
+        <div class="sc-brazier" aria-hidden="true"></div>
+
+        <div class="sc-card sc-title-card pointer-events-auto">
+          <div class="sc-emblem">
+            <span class="sc-halo" aria-hidden="true"></span>
+            <span class="sc-phoenix" aria-hidden="true"></span>
           </div>
+          <h1 class="sc-logo">SCORCH<span>.io</span></h1>
+          <p class="sc-tagline">Tactical Ink &amp; Ember Survival</p>
 
-          <!-- Ember Skin Carousel -->
-          <div class="mb-4 flex items-center justify-between gap-3 rounded-md border border-[#3B332C] bg-[#221C18] px-3 py-3">
-            <button type="button" data-skin-prev="true" aria-label="Previous ember skin" class="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-[#4D4238] bg-[#181411] text-[#F5EFE6] hover:bg-[#2F2721] transition-colors cursor-pointer">
-              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
-            </button>
+          <div class="sc-carousel">
+            <button type="button" data-skin-prev="true" aria-label="Previous ember skin" class="sc-round"></button>
 
-            <div class="flex flex-1 flex-col items-center">
-              <canvas data-skin-preview="true" width="176" height="58" class="h-[58px] w-[176px]"></canvas>
-              <div class="mt-1 flex items-center gap-2 text-xs text-[#D4C9BA]">
-                <span data-skin-name="true" class="font-semibold text-[#F5EFE6]">Vermilion</span>
-                <span data-skin-tag="true" class="text-[#E6B233]"></span>
-              </div>
+            <div class="sc-portrait-wrap">
+              <span class="sc-portrait-ring" aria-hidden="true"></span>
+              <span class="sc-portrait-veil" aria-hidden="true"></span>
+              <canvas data-skin-preview="true" width="220" height="220" aria-label="Selected ember skin"></canvas>
+              <span data-skin-lock="true" class="sc-lock-badge hidden" aria-hidden="true"></span>
             </div>
 
-            <button type="button" data-skin-next="true" aria-label="Next ember skin" class="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-[#4D4238] bg-[#181411] text-[#F5EFE6] hover:bg-[#2F2721] transition-colors cursor-pointer">
-              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
+            <button type="button" data-skin-next="true" aria-label="Next ember skin" class="sc-round is-next"></button>
           </div>
 
-          <!-- Optional Callsign -->
-          <div class="mb-4">
-            <label for="scorch-callsign" class="sr-only">Callsign</label>
-            <input id="scorch-callsign" data-callsign="true" type="text" maxlength="14" value="${savedName.replace(/"/g, '&quot;')}" placeholder="Callsign (optional)" autocomplete="off" class="w-full rounded-md border border-[#4A4036] bg-[#14100E] px-3.5 py-2.5 text-center text-sm font-medium text-[#F5EFE6] placeholder-[#8E8274] focus:border-[#D9822B] focus:outline-none" />
+          <div class="sc-skin-meta">
+            <span data-skin-name="true" class="sc-skin-name">Vermilion</span>
+            <span data-skin-tag="true" class="sc-skin-tag"></span>
           </div>
 
-          <!-- Primary CTA: Either PLAY or UNLOCK SKIN (AD) when a locked rewarded skin is highlighted -->
-          <button type="button" data-start="true" data-play-btn="true" class="w-full rounded-md border border-[#24120F] bg-[#C8372D] px-6 py-3.5 text-base font-bold tracking-wider text-[#FFF8F0] shadow-lg hover:bg-[#D94338] active:translate-y-px transition-all cursor-pointer whitespace-nowrap">
-            PLAY
-          </button>
+          <label for="scorch-callsign" class="sr-only">Callsign</label>
+          <input id="scorch-callsign" data-callsign="true" type="text" maxlength="14" value="${savedName.replace(/"/g, '&quot;')}" placeholder="Callsign (optional)" autocomplete="off" class="sc-nameplate" />
 
-          <button type="button" data-unlock-skin-btn="true" class="hidden w-full rounded-md border border-[#3B2B0A] bg-[#C9911A] px-6 py-3.5 text-sm font-bold tracking-wide text-[#171109] shadow-lg hover:bg-[#DDA327] active:translate-y-px transition-all cursor-pointer whitespace-nowrap">
-            UNLOCK SKIN (WATCH AD)
-          </button>
+          <button type="button" data-start="true" data-play-btn="true" class="sc-btn sc-btn-primary">PLAY</button>
+          <button type="button" data-unlock-skin-btn="true" class="sc-btn sc-btn-gold hidden">UNLOCK SKIN (WATCH AD)</button>
         </div>
 
-        <!-- Single flat borderless control hint in bottom safe margin -->
-        <p class="fixed bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-medium text-[#1E1813]/85">
-          Mouse / Drag Steer · Click / Space / W Flare Boost · Sever Enemy Tails
-        </p>
+        <p class="sc-hint">Mouse / Drag Steer · Click / Space / W Flare Boost · Sever Enemy Tails</p>
       </section>
 
       <!-- IN-GAME HUD (Top-Left 90x80 px strictly empty!) -->
       <div data-screen="playing" class="hidden fixed inset-0 pointer-events-none">
-        <!-- Top-Right Compact Translucent Dark-Backed Leaderboard + Integrated Mute -->
-        <aside class="fixed top-3 right-3 z-20 w-[196px] sm:w-[224px] rounded-md border border-[#4B4036] bg-[#181411]/86 px-3 py-2.5 text-[#F2E9DC] shadow-lg pointer-events-auto" aria-label="Leaderboard">
-          <div class="mb-1.5 flex items-center justify-between border-b border-[#383029] pb-1.5">
-            <span class="text-[11px] font-bold tracking-wider text-[#E6B233]">LEADERBOARD</span>
-            <button type="button" data-mute-btn="hud" tabIndex="-1" aria-label="Toggle audio" class="flex h-7 w-7 items-center justify-center rounded border border-[#4A3F35] bg-[#241E19] text-[#F2E9DC] hover:bg-[#352C25] transition-colors cursor-pointer">
-              ${this.muted ? MUTE_ICON_OFF : MUTE_ICON_ON}
-            </button>
+        <aside class="sc-leaderboard" aria-label="Leaderboard">
+          <div class="sc-lb-head">
+            <span class="sc-lb-title">LEADERBOARD</span>
+            <button type="button" data-mute-btn="hud" tabIndex="-1" aria-label="Toggle audio" class="sc-mini-round"></button>
           </div>
-          <ol data-leaderboard-list="true" class="space-y-1 text-xs tabular-nums"></ol>
+          <ol data-leaderboard-list="true" class="sc-lb-list"></ol>
         </aside>
 
-        <!-- Bottom-Left Permanent Bold Player Ember Length Counter (respects mobile safe margin) -->
         <div class="fixed left-4 z-20 pointer-events-none" style="bottom: max(1rem, env(safe-area-inset-bottom, 1rem));">
-          <div data-length-box="true" class="flex items-center gap-3 rounded-md border border-[#4D4238] bg-[#181411]/88 px-4 py-2.5 shadow-lg transition-transform duration-150">
-            <svg viewBox="0 0 24 24" class="h-6 w-6 shrink-0" aria-hidden="true">
-              <circle cx="12" cy="12" r="9.5" fill="#C8372D" stroke="#0F0B09" stroke-width="2"/>
-              <circle cx="10.5" cy="10.5" r="4" fill="#FFE8BC"/>
-            </svg>
-            <div class="leading-none">
-              <div class="text-[10px] font-semibold tracking-wider text-[#B6AA9A]">EMBERS</div>
-              <div class="mt-0.5 flex items-baseline gap-2">
-                <span data-length-val="true" class="text-2xl font-bold text-[#F5EFE6] tabular-nums" style="font-family: 'JetBrains Mono', monospace;">3</span>
-                <span data-length-alert="true" class="hidden text-[11px] font-bold tracking-wide"></span>
+          <div data-length-box="true" class="sc-emberbox">
+            <span class="sc-ember-icon" aria-hidden="true"></span>
+            <div>
+              <div class="sc-label">EMBERS</div>
+              <div class="sc-length-row">
+                <span data-length-val="true" class="sc-length-val">3</span>
+                <span data-length-alert="true" class="sc-length-alert"></span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Bottom-Right Mobile Flare Boost Touch Button (hidden on desktop pointer devices) -->
         <div data-mobile-boost-wrap="true" class="hidden fixed right-5 z-20 pointer-events-auto" style="bottom: max(1.25rem, env(safe-area-inset-bottom, 1.25rem));">
-          <button type="button" data-mobile-boost="true" aria-label="Flare Boost" class="flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full border-2 border-[#E6B233]/80 bg-[#1B1512]/72 text-[#FFF3D9] shadow-lg active:scale-95 transition-all touch-none cursor-pointer">
-            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="#F26A3D" stroke="#18120E" stroke-width="1.5" aria-hidden="true">
-              <path d="M12 2c2.8 4 6 6.8 6 11a6 6 0 1 1-12 0c0-2.6 1.5-5.3 3-7 .3 1.7 1.2 2.7 2.2 3.1C11 6.5 11.4 4.2 12 2z"/>
-            </svg>
-            <span class="mt-0.5 text-[10px] font-bold tracking-wider">FLARE</span>
+          <button type="button" data-mobile-boost="true" aria-label="Flare Boost" class="sc-flare">
+            <span class="sc-flare-icon" aria-hidden="true"></span>
+            <span class="sc-flare-label">FLARE</span>
           </button>
         </div>
       </div>
 
       <!-- DEATH / REVIVE OVERLAY -->
-      <section data-screen="gameover" class="hidden fixed inset-0 z-30 flex items-center justify-center px-4 pointer-events-none">
-        <div class="w-full max-w-[368px] rounded-lg border border-[#52463B] bg-[#191512]/94 px-6 py-6 text-center shadow-2xl pointer-events-auto">
-          <h2 class="text-2xl font-bold tracking-wide text-[#F5EFE6]" style="font-family: 'Cinzel', serif;">SNUFFED OUT</h2>
-          <p data-death-reason="true" class="mt-1 text-xs font-medium text-[#BFB3A2]">Eliminated in the scroll</p>
+      <section data-screen="gameover" class="hidden fixed inset-0 z-30 flex items-center justify-center px-3 pointer-events-none">
+        <div class="sc-card sc-card-death text-center pointer-events-auto">
+          <div class="sc-death-head">
+            <span class="sc-death-badge" aria-hidden="true"></span>
+            <h2 class="sc-death-title">SNUFFED OUT</h2>
+          </div>
+          <p data-death-reason="true" class="sc-death-reason">Eliminated in the scroll</p>
 
-          <div class="my-5 grid grid-cols-3 gap-2 border-y border-[#362E27] py-4 tabular-nums">
-            <div>
-              <div class="text-[10px] font-semibold tracking-wider text-[#9E9181]">PEAK LENGTH</div>
-              <div data-stat-peak="true" class="mt-1 text-xl font-bold text-[#F5EFE6]" style="font-family: 'JetBrains Mono', monospace;">3</div>
+          <div class="sc-stats">
+            <div class="sc-stat-peak">
+              <span class="sc-stat-icon" aria-hidden="true"></span>
+              <div class="sc-stat-label">PEAK LENGTH</div>
+              <div data-stat-peak="true" class="sc-stat-val">3</div>
             </div>
-            <div>
-              <div class="text-[10px] font-semibold tracking-wider text-[#9E9181]">BITES LANDED</div>
-              <div data-stat-bites="true" class="mt-1 text-xl font-bold text-[#F5EFE6]" style="font-family: 'JetBrains Mono', monospace;">0</div>
+            <div class="sc-stat-bites">
+              <span class="sc-stat-icon" aria-hidden="true"></span>
+              <div class="sc-stat-label">BITES LANDED</div>
+              <div data-stat-bites="true" class="sc-stat-val">0</div>
             </div>
-            <div>
-              <div class="text-[10px] font-semibold tracking-wider text-[#9E9181]">RANK REACHED</div>
-              <div data-stat-rank="true" class="mt-1 text-xl font-bold text-[#E6B233]" style="font-family: 'JetBrains Mono', monospace;">#1</div>
+            <div class="sc-stat-rank">
+              <span class="sc-stat-icon" aria-hidden="true"></span>
+              <div class="sc-stat-label">RANK REACHED</div>
+              <div data-stat-rank="true" class="sc-stat-val sc-rank-val">#1</div>
             </div>
           </div>
 
-          <div class="space-y-2.5">
-            <button type="button" data-revive-btn="true" class="hidden w-full rounded-md border border-[#3E2C08] bg-[#D99B26] px-5 py-3 text-sm font-bold tracking-wide text-[#171108] shadow-md hover:bg-[#E7AA32] active:translate-y-px transition-all cursor-pointer whitespace-nowrap">
+          <div class="sc-death-actions">
+            <button type="button" data-revive-btn="true" class="sc-btn sc-btn-primary sc-btn-revive hidden">
               REVIVE (50% LENGTH)
             </button>
 
-            <button type="button" data-start="true" data-play-again-btn="true" class="w-full rounded-md border border-[#24120F] bg-[#C8372D] px-5 py-3 text-sm font-bold tracking-wider text-[#FFF8F0] shadow-md hover:bg-[#DA4439] active:translate-y-px transition-all cursor-pointer whitespace-nowrap">
+            <button type="button" data-start="true" data-play-again-btn="true" class="sc-btn sc-btn-red">
               PLAY AGAIN
             </button>
           </div>
@@ -238,16 +209,15 @@ export class ScorchHUD {
 
       <!-- THUMBNAIL VALIDATION HELPER ('P' KEY) -->
       <div data-thumb-modal="true" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 pointer-events-auto">
-        <div class="rounded-lg border border-[#5B4F44] bg-[#1A1613] p-4 text-center shadow-2xl">
-          <div class="mb-2 flex items-center justify-between gap-4 text-xs">
-            <span class="font-semibold text-[#E6B233]">Thumbnail Preview (300 × 170)</span>
+        <div class="sc-modal p-4 text-center">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="sc-modal-tab">Thumbnail Preview (300 × 170)</span>
             <div class="flex items-center gap-2">
-              <button type="button" data-thumb-gray="true" class="rounded border border-[#4D4238] bg-[#29221D] px-2.5 py-1 text-[11px] font-medium text-[#F5EFE6] hover:bg-[#3A3029] cursor-pointer">
-                Grayscale: Off
+              <button type="button" data-thumb-gray="true" aria-pressed="false" class="sc-toggle">
+                <span>Grayscale</span>
+                <span class="sc-toggle-pill" aria-hidden="true"></span>
               </button>
-              <button type="button" data-thumb-close="true" class="rounded border border-[#4D4238] bg-[#29221D] px-2.5 py-1 text-[11px] font-medium text-[#F5EFE6] hover:bg-[#3A3029] cursor-pointer">
-                Close [P]
-              </button>
+              <button type="button" data-thumb-close="true" class="sc-modal-btn">Close [P]</button>
             </div>
           </div>
           <canvas data-thumb-canvas="true" width="300" height="170" class="block h-[170px] w-[300px] rounded border border-[#4D4238]"></canvas>
@@ -256,7 +226,7 @@ export class ScorchHUD {
 
       <!-- SIMULATED REWARDED AD BREAK OVERLAY -->
       <div data-ad-overlay="true" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 pointer-events-auto">
-        <div class="rounded-lg border border-[#5B4F44] bg-[#1A1613] px-6 py-5 text-center shadow-2xl">
+        <div class="sc-modal px-6 py-5 text-center">
           <div data-ad-label="true" class="text-sm font-semibold text-[#F5EFE6]">Rewarded Ad...</div>
         </div>
       </div>
@@ -276,6 +246,7 @@ export class ScorchHUD {
       skinPreview: root.querySelector('[data-skin-preview]'),
       skinName: root.querySelector('[data-skin-name]'),
       skinTag: root.querySelector('[data-skin-tag]'),
+      skinLock: root.querySelector('[data-skin-lock]'),
       nameInput: root.querySelector('[data-callsign]'),
       playBtn: root.querySelector('[data-play-btn]'),
       unlockSkinBtn: root.querySelector('[data-unlock-skin-btn]'),
@@ -411,52 +382,65 @@ export class ScorchHUD {
     this.els.skinName.textContent = skin.name;
     this.els.skinTag.textContent = skin.rewarded
       ? isUnlocked
-        ? '· Unlocked'
-        : '· Rewarded'
+        ? 'Unlocked'
+        : 'Rewarded'
       : '';
+    this.els.skinLock.classList.remove('hidden');
+    this.els.skinLock.classList.toggle('is-unlocked', isUnlocked);
 
     this.els.playBtn.classList.toggle('hidden', !isUnlocked);
     this.els.unlockSkinBtn.classList.toggle('hidden', isUnlocked);
 
-    // Paint live miniature Ink-and-Ember preview (head + 3 tail orbs)
     const canvas = this.els.skinPreview;
     if (!canvas || !this.assets.ready) return;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const portrait = this.assets.portraits?.[skin.id];
 
+    if (portrait) {
+      const maxH = canvas.height - 6;
+      const maxW = canvas.width - 10;
+      const k = Math.min(maxW / portrait.width, maxH / portrait.height);
+      const w = portrait.width * k;
+      const h = portrait.height * k;
+      ctx.save();
+      if (!isUnlocked) ctx.filter = 'grayscale(1) brightness(0.72)';
+      ctx.drawImage(portrait, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      ctx.restore();
+      return;
+    }
+
+    // Procedural fallback: head + three taper orbs
     const cy = canvas.height * 0.5;
-    // Cord
     ctx.strokeStyle = skin.outline;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(34, cy);
-    ctx.lineTo(132, cy);
+    ctx.moveTo(40, cy);
+    ctx.lineTo(150, cy);
     ctx.stroke();
 
     ctx.strokeStyle = skin.isInkBlack ? '#E8E0D2' : skin.cord;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 3;
     ctx.stroke();
 
-    // 3 tapering tail orbs
     const orbSprite = this.assets.tailOrbs[skin.id];
     const orbPositions = [
-      { x: 34, r: 10 },
-      { x: 64, r: 12 },
-      { x: 96, r: 14 },
+      { x: 50, r: 11 },
+      { x: 86, r: 14 },
+      { x: 124, r: 17 },
     ];
     for (const o of orbPositions) {
       if (orbSprite) {
-        const dr = o.r * 1.3;
+        const dr = o.r * 1.5;
         ctx.drawImage(orbSprite, o.x - dr, cy - dr, dr * 2, dr * 2);
       }
     }
 
-    // Head sprite facing right
     const headSprite = this.assets.heads[skin.id];
     if (headSprite) {
-      const hr = 24;
-      ctx.drawImage(headSprite, 134 - hr, cy - hr, hr * 2, hr * 2);
+      const hr = 30;
+      ctx.drawImage(headSprite, 164 - hr, cy - hr, hr * 2, hr * 2);
     }
   }
 
@@ -465,10 +449,13 @@ export class ScorchHUD {
   }
 
   updateTouchVisibility() {
+    const isLandscapePhone =
+      window.innerWidth <= 960 && window.innerHeight <= 560;
     const isTouchOrNarrow =
       window.matchMedia('(pointer: coarse)').matches ||
       'ontouchstart' in window ||
-      window.innerWidth <= 820;
+      window.innerWidth <= 820 ||
+      isLandscapePhone;
     this.els.mobileBoostWrap?.classList.toggle('hidden', !isTouchOrNarrow);
   }
 
@@ -484,10 +471,10 @@ export class ScorchHUD {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
-    const icon = this.muted ? MUTE_ICON_OFF : MUTE_ICON_ON;
     this.els.muteBtns.forEach((btn) => {
-      btn.innerHTML = icon;
+      btn.classList.toggle('is-muted', this.muted);
       btn.setAttribute('aria-pressed', this.muted ? 'true' : 'false');
+      btn.title = this.muted ? 'Unmute' : 'Mute';
     });
   }
 
@@ -541,22 +528,19 @@ export class ScorchHUD {
       this.lastLength = myLen;
       this.els.lengthVal.textContent = String(myLen);
 
-      if (myLen === 0) {
+      const exposed = myLen === 0;
+      const lastSpark = myLen === 1;
+      this.els.lengthBox.classList.toggle('is-exposed', exposed);
+      this.els.lengthBox.classList.toggle('is-lastspark', lastSpark);
+
+      if (exposed) {
         this.els.lengthAlert.textContent = 'EXPOSED CORE';
-        this.els.lengthAlert.className = 'text-[11px] font-bold tracking-wide text-[#FF6B61]';
-        this.els.lengthBox.classList.add('border-[#D93B30]', 'animate-pulse');
-      } else if (myLen === 1) {
+        this.els.lengthAlert.style.color = '#ff8177';
+      } else if (lastSpark) {
         this.els.lengthAlert.textContent = 'LAST SPARK';
-        this.els.lengthAlert.className = 'text-[11px] font-bold tracking-wide text-[#F2C547]';
-        this.els.lengthBox.classList.add('border-[#D99B26]', 'animate-pulse');
-        this.els.lengthBox.classList.remove('border-[#D93B30]');
+        this.els.lengthAlert.style.color = '#f2c547';
       } else {
-        this.els.lengthAlert.className = 'hidden';
-        this.els.lengthBox.classList.remove(
-          'border-[#D93B30]',
-          'border-[#D99B26]',
-          'animate-pulse'
-        );
+        this.els.lengthAlert.textContent = '';
       }
 
       // Dim mobile boost button automatically at 0 embers
@@ -585,20 +569,19 @@ export class ScorchHUD {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       const isMe = r.id === state.me;
-      const crown = r.rk === 1 ? '👑 ' : '';
-      html += `<li class="flex items-center justify-between gap-2 ${
-        isMe ? 'font-bold text-[#F2C547]' : 'text-[#E8DFD2]'
-      }">
-        <span class="truncate"><span class="inline-block w-5 text-[#9C8F7F]">${r.rk}.</span>${crown}${this._escape(r.n)}</span>
-        <span class="shrink-0 font-semibold">${r.l}</span>
+      html += `<li${isMe ? ' class="is-me"' : ''} style="${isMe ? 'font-weight:800;color:#ffd782' : 'color:#eadfce'}">
+        <span class="sc-lb-name"><span class="sc-lb-rank">${r.rk}.</span>${
+          r.rk === 1 ? '<span class="sc-lb-crown"></span>' : ''
+        }${this._escape(r.n)}</span>
+        <span class="sc-lb-len">${r.l}</span>
       </li>`;
     }
 
     if (!meInTop && state.myRow) {
       const mr = state.myRow;
-      html += `<li class="mt-1 flex items-center justify-between gap-2 border-t border-[#3B322A] pt-1 font-bold text-[#F2C547]">
-        <span class="truncate"><span class="inline-block w-5 text-[#C7A652]">${mr.rk}.</span>${this._escape(mr.n)}</span>
-        <span class="shrink-0 font-semibold">${mr.l}</span>
+      html += `<li class="is-me" style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(217,165,60,0.28);font-weight:800;color:#ffd782">
+        <span class="sc-lb-name"><span class="sc-lb-rank" style="color:#c7a652">${mr.rk}.</span>${this._escape(mr.n)}</span>
+        <span class="sc-lb-len">${mr.l}</span>
       </li>`;
     }
 
@@ -610,7 +593,8 @@ export class ScorchHUD {
 
   setThumbnailPreview(visible, grayscale) {
     this.els.thumbModal.classList.toggle('hidden', !visible);
-    this.els.thumbGrayBtn.textContent = `Grayscale: ${grayscale ? 'On' : 'Off'}`;
+    this.els.thumbGrayBtn.classList.toggle('is-on', Boolean(grayscale));
+    this.els.thumbGrayBtn.setAttribute('aria-pressed', grayscale ? 'true' : 'false');
     return this.els.thumbCanvas;
   }
 

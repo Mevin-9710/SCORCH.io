@@ -91,7 +91,7 @@ export const SKINS = Object.freeze([
     rewarded: false,
     primary: '#1E1B18',
     secondary: '#35302B',
-    glow: '#8C8479',
+    glow: '#EFE6D6',
     core: '#FFFDF7', // Bright white-hot inner core for high contrast against dark ink outline
     outline: '#0A0908',
     cord: '#292420',

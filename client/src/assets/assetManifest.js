@@ -5,24 +5,65 @@ import { SKINS, SKIN_MAP } from '../../../shared/constants.js';
 
 export const ASSET_MANIFEST = Object.freeze({
   parchmentTile: 'parchment_bg.webp',
-  fuelStone: 'fuel_stone.png',
-  crownIcon: 'crown.png',
-  crackedOverlay: 'cracked_overlay.png',
-  heads: Object.freeze({
-    vermilion: 'head_vermilion.png',
-    cobalt: 'head_cobalt.png',
-    jade: 'head_jade.png',
-    ink: 'head_ink.png',
-    gilded: 'head_gilded.png',
-    plum: 'head_plum.png',
+  fuelStone: 'fuel_stone.webp',
+  fuelStoneVariants: Object.freeze(['fuel_stone_1.webp', 'fuel_stone_2.webp']),
+  crownIcon: 'crown.webp',
+  crackedOverlay: 'cracked_overlay.webp',
+  shieldRing: 'ui/ring_spiked.webp',
+  // Painted head animation: 2 idle flame frames + boost / exposed-core faces.
+  headFrames: Object.freeze({
+    vermilion: Object.freeze(['head_vermilion_f0.webp', 'head_vermilion_f1.webp', 'head_vermilion_f2.webp']),
+    cobalt: Object.freeze(['head_cobalt_f0.webp', 'head_cobalt_f1.webp', 'head_cobalt_f2.webp']),
+    jade: Object.freeze(['head_jade_f0.webp', 'head_jade_f1.webp', 'head_jade_f2.webp']),
+    ink: Object.freeze(['head_ink_f0.webp', 'head_ink_f1.webp', 'head_ink_f2.webp']),
+    gilded: Object.freeze(['head_gilded_f0.webp', 'head_gilded_f1.webp', 'head_gilded_f2.webp']),
+    plum: Object.freeze(['head_plum_f0.webp', 'head_plum_f1.webp', 'head_plum_f2.webp']),
+  }),
+  headBoost: Object.freeze({
+    vermilion: 'head_vermilion_boost.webp',
+    cobalt: 'head_cobalt_boost.webp',
+    jade: 'head_jade_boost.webp',
+    ink: 'head_ink_boost.webp',
+    gilded: 'head_gilded_boost.webp',
+    plum: 'head_plum_boost.webp',
+  }),
+  headExposed: Object.freeze({
+    vermilion: 'head_vermilion_exposed.webp',
+    cobalt: 'head_cobalt_exposed.webp',
+    jade: 'head_jade_exposed.webp',
+    ink: 'head_ink_exposed.webp',
+    gilded: 'head_gilded_exposed.webp',
+    plum: 'head_plum_exposed.webp',
+  }),
+  portraits: Object.freeze({
+    vermilion: 'portrait_vermilion.webp',
+    cobalt: 'portrait_cobalt.webp',
+    jade: 'portrait_jade.webp',
+    ink: 'portrait_ink.webp',
+    gilded: 'portrait_gilded.webp',
+    plum: 'portrait_plum.webp',
   }),
   tailOrb: Object.freeze({
-    vermilion: 'tail_vermilion.png',
-    cobalt: 'tail_cobalt.png',
-    jade: 'tail_jade.png',
-    ink: 'tail_ink.png',
-    gilded: 'tail_gilded.png',
-    plum: 'tail_plum.png',
+    vermilion: 'tail_vermilion.webp',
+    cobalt: 'tail_cobalt.webp',
+    jade: 'tail_jade.webp',
+    ink: 'tail_ink.webp',
+    gilded: 'tail_gilded.webp',
+    plum: 'tail_plum.webp',
+  }),
+  // Painted impact / smoke / shatter sprites (loaded directly, not discovered).
+  fx: Object.freeze({
+    impact: 'fx/impact.webp',
+    flash: 'fx/flash.webp',
+    ring: 'fx/ring.webp',
+    sparks: 'fx/sparks.webp',
+    sparkles: 'fx/sparkles.webp',
+    smoke: 'fx/smoke.webp',
+    smokeSoft: 'fx/smoke_soft.webp',
+    wisp: 'fx/wisp.webp',
+    shatter: 'fx/shatter.webp',
+    star: 'fx/star.webp',
+    comet: 'ui/comet.webp',
   }),
   rewardedSkins: Object.freeze(['gilded', 'plum']),
 });
@@ -487,10 +528,16 @@ export class AssetStore {
     this.ready = false;
     this.parchmentTile = null;
     this.heads = {};
+    this.headFrames = {};
+    this.headBoost = {};
+    this.headExposed = {};
+    this.portraits = {};
     this.tailOrbs = {};
     this.fuelStones = [];
     this.crownIcon = null;
     this.crackedOverlay = null;
+    this.shieldRing = null;
+    this.fx = {};
     this.glows = {
       head: {},
       tail: {},
@@ -602,10 +649,9 @@ export class AssetStore {
     // 2. Discover & load any user-provided assets from client/public/assets/ cleanly (zero 404 spam)
     try {
       const res = await fetch('/assets/index.json', { cache: 'no-cache' });
-      if (!res.ok) return this;
-      const data = await res.json();
-      const available = new Set(Array.isArray(data.files) ? data.files : []);
-      if (available.size === 0) return this;
+      const data = res.ok ? await res.json() : null;
+      const available = new Set(Array.isArray(data?.files) ? data.files : []);
+      if (available.size === 0) throw new Error('no custom assets');
 
       const jobs = [];
       const tryBind = (filename, onLoad) => {
@@ -625,9 +671,6 @@ export class AssetStore {
       tryBind(ASSET_MANIFEST.parchmentTile, (img) => {
         this.parchmentTile = img;
       });
-      tryBind(ASSET_MANIFEST.fuelStone, (img) => {
-        this.fuelStones = [img, img, img];
-      });
       tryBind(ASSET_MANIFEST.crownIcon, (img) => {
         this.crownIcon = img;
       });
@@ -635,9 +678,23 @@ export class AssetStore {
         this.crackedOverlay = img;
       });
 
-      for (const [skinId, file] of Object.entries(ASSET_MANIFEST.heads)) {
-        tryBind(file, (img) => {
-          this.heads[skinId] = img;
+      for (const [skinId, files] of Object.entries(ASSET_MANIFEST.headFrames)) {
+        const frames = new Array(files.length);
+        files.forEach((file, idx) => {
+          tryBind(file, (img) => {
+            frames[idx] = img;
+            if (idx === 0) this.heads[skinId] = img;
+          });
+        });
+        this.headFrames[skinId] = frames;
+        tryBind(ASSET_MANIFEST.headBoost[skinId], (img) => {
+          this.headBoost[skinId] = img;
+        });
+        tryBind(ASSET_MANIFEST.headExposed[skinId], (img) => {
+          this.headExposed[skinId] = img;
+        });
+        tryBind(ASSET_MANIFEST.portraits[skinId], (img) => {
+          this.portraits[skinId] = img;
         });
       }
       for (const [skinId, file] of Object.entries(ASSET_MANIFEST.tailOrb)) {
@@ -647,12 +704,55 @@ export class AssetStore {
       }
 
       await Promise.all(jobs);
+
+      // Ambient fuel stones: prefer a 3-variant set, fall back to a single
+      // custom stone (repeated) if only the base file was provided.
+      const fuelFiles = [
+        ASSET_MANIFEST.fuelStone,
+        ...ASSET_MANIFEST.fuelStoneVariants,
+      ];
+      const fuelLoaded = await Promise.all(
+        fuelFiles.map((file) =>
+          available.has(file)
+            ? loadImage(`/assets/${file}`)
+                .then((img) => ({ file, img }))
+                .catch(() => null)
+            : Promise.resolve(null)
+        )
+      );
+      const hits = fuelLoaded.filter(Boolean);
+      if (hits.length > 0) {
+        const base = (hits.find((h) => h.file === ASSET_MANIFEST.fuelStone) || hits[0]).img;
+        this.fuelStones = fuelFiles.map((file) => {
+          const hit = hits.find((h) => h.file === file);
+          return hit ? hit.img : base;
+        });
+        for (const hit of hits) this.loadedCustomFiles.push(hit.file);
+      }
+
       if (this.loadedCustomFiles.length > 0) {
         this._rebuildComposites();
       }
     } catch {
       // Offline or static preview without index endpoint: procedural fallbacks already active
     }
+
+    // 3. Painted FX + shield ring are shipped with the game (not user drop-ins),
+    //    so load them directly and keep going if one is unavailable.
+    await Promise.all([
+      ...Object.entries(ASSET_MANIFEST.fx).map(([key, file]) =>
+        loadImage(`/assets/${file}`)
+          .then((img) => {
+            this.fx[key] = img;
+          })
+          .catch(() => {})
+      ),
+      loadImage(`/assets/${ASSET_MANIFEST.shieldRing}`)
+        .then((img) => {
+          this.shieldRing = img;
+        })
+        .catch(() => {}),
+    ]);
 
     return this;
   }
